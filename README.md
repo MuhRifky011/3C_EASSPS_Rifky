@@ -1,3 +1,8 @@
+#Tugas EAS Sistem Pengolahan Signal
+Nama: Muhammad Rifky Assya'bani Asri
+NRP: 2042251011
+Kls: 3C
+
 # E-Nose Signal Processing
 
 E-Nose Signal Processing adalah aplikasi desktop Windows untuk mengolah dan menganalisis sinyal sensor *electronic nose* (E-Nose). Aplikasi ini dibuat untuk mata kuliah Sistem Pengolahan Sinyal di Teknik Instrumentasi ITS. Pengguna dapat memeriksa kualitas sinyal, menerapkan filter digital, membandingkan kurva sebelum dan sesudah pemrosesan, serta mengekspor hasil untuk laporan.
@@ -11,7 +16,7 @@ E-Nose Signal Processing adalah aplikasi desktop Windows untuk mengolah dan meng
 3. Pilih **Tambah dataset → Impor CSV / XLSX**, lalu pilih file pengukuran dari komputer.
 4. Pilih rekaman, kanal sensor, dan metode yang ingin dipakai. Klik **Jalankan analisis** untuk melihat hasilnya.
 
-Aplikasi menggunakan dataset yang kamu impor. Jika saat pertama dibuka muncul pesan `Datasets.zip tidak ditemukan`, lanjutkan melalui menu **Tambah dataset**.
+Aplikasi menggunakan dataset yang bisa di impor. Jika saat pertama dibuka muncul pesan `Datasets.zip tidak ditemukan`, lanjutkan melalui menu **Tambah dataset**.
 
 ## Format dataset eksternal
 
