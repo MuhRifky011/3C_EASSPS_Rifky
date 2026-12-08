@@ -373,7 +373,18 @@ impl Workstation {
             self.connected = true;
             self.datasets = event.datasets;
             self.filters = event.filters;
-            self.describe();
+            let dataset = self
+                .item()
+                .filter(|item| item.available)
+                .or_else(|| self.datasets.iter().find(|item| item.available));
+            if let Some(dataset) = dataset {
+                self.opts.dataset = dataset.id.clone();
+                self.describe();
+            } else {
+                self.opts.dataset.clear();
+                self.message = "Belum ada dataset.".into();
+                self.error = false;
+            }
             return;
         }
         if event.event == "disconnected" {
@@ -928,7 +939,12 @@ impl Workstation {
             icons::overview_background(ui, &self.brand_artwork, height);
             ui.add_space(10.0);
             ui.heading("Dataset laboratorium");
-            views::status(ui, "Pilih dataset untuk melihat rekaman dan kanal sensor.");
+            let hint = if self.connected && self.item().is_none() {
+                "Impor CSV atau XLSX untuk mulai menganalisis."
+            } else {
+                "Pilih dataset untuk melihat rekaman dan kanal sensor."
+            };
+            views::status(ui, hint);
             ui.add_space(7.0);
             ui.horizontal_wrapped(|ui| {
                 for (page, name) in stages {
@@ -1333,6 +1349,32 @@ mod tests {
     use super::{Dataset, Workstation};
     use crate::views::{NAVIGATION, PAGES};
     use eframe::egui::{self, Pos2, Rect, Vec2};
+
+    #[test]
+    fn startup_without_available_datasets_can_import() {
+        let ctx = egui::Context::default();
+        let mut app = Workstation::new(&ctx);
+        let event = serde_json::from_value(serde_json::json!({
+            "event": "ready",
+            "datasets": [{
+                "id": "beef",
+                "name": "Beef",
+                "axis": "Detik",
+                "description": "",
+                "capabilities": ["explorer"],
+                "outcome": [],
+                "available": false
+            }]
+        }))
+        .unwrap();
+
+        app.apply_event(event);
+
+        assert!(app.can_import());
+        assert!(app.item().is_none());
+        assert!(!app.error);
+        assert_eq!(app.clock, 0, "No describe request for unavailable data");
+    }
 
     #[test]
     fn navigation_keeps_each_existing_menu_once() {

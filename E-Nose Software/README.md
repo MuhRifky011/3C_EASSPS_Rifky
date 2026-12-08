@@ -9,8 +9,6 @@ Workstation SPS untuk Teknik Instrumentasi ITS. Jendela Windows, kontrol, naviga
 3. Pilih rekaman, kanal, dan metode, lalu klik **Jalankan analisis**. Tampilan **Tabel** berisi data dan diagnostik.
 4. Gunakan **Export Results → Simpan hasil terakhir**. Ekspor tersedia sebagai CSV, PNG, SVG, dan `summary.json`. Jejak analisis berada di `runs/`.
 
-Saat pertama dibuka tanpa dataset bawaan, versi aplikasi ini dapat menampilkan pesan `Datasets.zip tidak ditemukan`. Buka menu **Tambah dataset** untuk memulai dari file sendiri.
-
 ## Dataset eksternal
 
 Buka **Tambah dataset → Impor CSV / XLSX…** atau tekan **Ctrl+O**. Kamu bisa memilih beberapa file. Aplikasi menyalin data yang berhasil dibaca ke `external_data/`, lalu membukanya di **Dataset Explorer**. File yang sama akan dikenali saat diimpor ulang.
