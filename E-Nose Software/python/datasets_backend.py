@@ -2,8 +2,9 @@
 Satu sensor/kanal diolah terpisah, dua metode yang sama pada semua dataset.
 """
 from __future__ import annotations
-import argparse, csv, json, re, shutil, subprocess, sys, zipfile
-from pathlib import Path
+import argparse, csv, json, ntpath, re, shutil, subprocess, sys, zipfile
+from pathlib import Path, PureWindowsPath
+from tempfile import TemporaryDirectory
 import numpy as np
 import pandas as pd
 from enose_sps import loaders
@@ -26,28 +27,46 @@ FOLDERS={
 def slug(s, n=110):
     return (re.sub(r"[^a-zA-Z0-9_.-]+", "_", str(s)).strip("._") or "record")[:n]
 
+def module_members(archive):
+    for member in archive.infolist():
+        parts = member.filename.replace('\\', '/').split('/')
+        if (not member.is_dir() and len(parts) >= 3 and parts[0] == 'Datasets'
+                and '__MACOSX' not in parts and not parts[-1].startswith('._')):
+            yield member, parts[1], parts[2:]
+
+
 def ensure_raw(zip_path, data_root, keys):
-    data_root.mkdir(parents=True,exist_ok=True)
-    missing=[k for k in keys if not (data_root/FOLDERS[k]).exists()]
-    if not missing: return
+    missing = {FOLDERS[key] for key in keys if not (data_root/FOLDERS[key]).is_dir()}
+    if not missing:
+        return
     if not zip_path.is_file():
-        raise FileNotFoundError(f"Datasets.zip tidak ditemukan: {zip_path}")
-    prefixes=[f"Datasets/{FOLDERS[k]}/" for k in missing]
+        raise FileNotFoundError("Arsip dataset modul belum tersedia.")
+    data_root.mkdir(parents=True, exist_ok=True)
     print(f"[DATA] Ekstraksi {len(missing)} dataset dari {zip_path.name}")
-    with zipfile.ZipFile(zip_path) as z:
-        for member in z.infolist():
-            p=member.filename.replace('\\','/')
-            if member.is_dir() or '__MACOSX' in p or p.split('/')[-1].startswith('._'): continue
-            if not any(p.startswith(pre) for pre in prefixes): continue
-            target=(data_root.parent/p).resolve()
-            if not target.is_relative_to(data_root.parent.resolve()):
-                raise ValueError(f"Path ZIP tidak aman: {p}")
-            target.parent.mkdir(parents=True,exist_ok=True)
-            if not target.exists() or target.stat().st_size!=member.file_size:
-                with z.open(member) as r,open(target,'wb') as w:shutil.copyfileobj(r,w)
-    for k in missing:
-        if not (data_root/FOLDERS[k]).is_dir():
-            raise FileNotFoundError(f"Folder dataset hilang: {FOLDERS[k]}")
+    is_reserved = getattr(ntpath, 'isreserved', lambda part: PureWindowsPath(part).is_reserved())
+    with TemporaryDirectory(dir=data_root, prefix='.extract-') as temp, zipfile.ZipFile(zip_path) as archive:
+        staged = Path(temp)
+        for member, folder, parts in module_members(archive):
+            if folder not in missing:
+                continue
+            if any(part in ('', '.', '..') or ':' in part or is_reserved(part) for part in parts):
+                raise ValueError("Arsip modul memuat nama berkas yang tidak dapat digunakan.")
+            target = staged.joinpath(folder, *parts)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with archive.open(member) as source, target.open('wb') as output:
+                shutil.copyfileobj(source, output)
+        for folder in sorted(missing):
+            target = data_root/folder
+            source = staged/folder
+            if not source.is_dir() and not target.is_dir():
+                raise FileNotFoundError(f"Folder dataset hilang: {folder}")
+            if target.is_dir():
+                continue
+            try:
+                source.rename(target)
+            except OSError:
+                if not target.is_dir():
+                    raise
 
 def fruit_records(root):
     """Tidak menggabungkan sensor, objek atau sesi; timestamp NIR asli dipertahankan."""

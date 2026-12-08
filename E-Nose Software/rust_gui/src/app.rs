@@ -320,7 +320,7 @@ impl Workstation {
         if let Some(paths) = rfd::FileDialog::new()
             .set_title("Tambah dataset eksternal")
             .set_parent(frame)
-            .add_filter("Dataset CSV / Excel", &["csv", "xlsx"])
+            .add_filter("Dataset CSV / XLSX / ZIP", &["csv", "xlsx", "zip"])
             .pick_files()
         {
             self.import_feedback = None;
@@ -342,7 +342,7 @@ impl Workstation {
             .iter()
             .filter(|item| !item.duplicate)
             .count();
-        let message = match report.imported.first() {
+        let mut message = match report.imported.first() {
             Some(item) if report.imported.len() == 1 && item.duplicate => {
                 format!("{} sudah ada · {} rekaman", item.name, item.records)
             }
@@ -355,6 +355,14 @@ impl Workstation {
             ),
             None => "Impor belum menghasilkan dataset.".into(),
         };
+        if report.module_datasets > 0 {
+            let modules = format!("{} dataset modul tersedia", report.module_datasets);
+            message = if report.imported.is_empty() {
+                modules
+            } else {
+                format!("{message} · {modules}")
+            };
+        }
         self.import_feedback = Some((message, report.warnings));
         if let Some(first) = report.imported.first() {
             self.open_dataset(first.id.clone());
@@ -363,6 +371,8 @@ impl Workstation {
             } else if !self.detail.channels.is_empty() {
                 self.analyze();
             }
+        } else if report.module_datasets > 0 {
+            self.message = "Pilih dataset modul dari daftar.".into();
         } else {
             self.message = "Periksa detail impor.".into();
         }
@@ -564,7 +574,7 @@ impl Workstation {
                     ui.separator();
                     ui.add_enabled_ui(self.can_import(), |ui| {
                         ui.menu_button("Tambah dataset", |ui| {
-                            if ui.button("Impor CSV / XLSX…    Ctrl+O").clicked() {
+                            if ui.button("Impor CSV / XLSX / ZIP…    Ctrl+O").clicked() {
                                 self.pick_requested = true;
                                 ui.close_menu();
                             }
@@ -940,7 +950,7 @@ impl Workstation {
             ui.add_space(10.0);
             ui.heading("Dataset laboratorium");
             let hint = if self.connected && self.item().is_none() {
-                "Impor CSV atau XLSX untuk mulai menganalisis."
+                "Impor CSV, XLSX, atau ZIP untuk mulai menganalisis."
             } else {
                 "Pilih dataset untuk melihat rekaman dan kanal sensor."
             };
@@ -964,7 +974,10 @@ impl Workstation {
                 ui.label(RichText::new(title).size(18.).strong());
                 if external
                     && ui
-                        .add_enabled(self.can_import(), egui::Button::new("Impor CSV / XLSX…"))
+                        .add_enabled(
+                            self.can_import(),
+                            egui::Button::new("Impor CSV / XLSX / ZIP…"),
+                        )
                         .clicked()
                 {
                     self.pick_requested = true;

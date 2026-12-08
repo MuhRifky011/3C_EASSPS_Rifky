@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import filecmp
 import os
+import shutil
 import sys
 import tomllib
 import zipfile
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 
@@ -154,6 +157,31 @@ class Repository:
 
         self.files = files
         self.external = ExternalLibrary(files['imports'])
+        self.module_folder = files['imports']/'module'
+
+    def module_zip(self):
+        added = self.module_folder/'Datasets.zip'
+        return added if added.is_file() else self.files['dataset_zip']
+
+    def install_module_archive(self, source, archive):
+        folders = set(loaders.FOLDERS.values())
+        if not folders <= {folder for _, folder, _ in loaders.module_members(archive)}:
+            return 0
+        target = self.module_folder/'Datasets.zip'
+        if not target.is_file():
+            self.module_folder.parent.mkdir(parents=True, exist_ok=True)
+            with TemporaryDirectory(dir=self.module_folder.parent, prefix='.module-') as temp:
+                staged = Path(temp)/'module'
+                staged.mkdir()
+                shutil.copyfile(source, staged/'Datasets.zip')
+                try:
+                    staged.rename(self.module_folder)
+                except OSError:
+                    if not target.is_file():
+                        raise
+        if not filecmp.cmp(source, target, shallow=False):
+            raise ValueError('Paket dataset modul lain sudah terpasang.')
+        return len(folders)
 
     def dataset(self, key):
         return DATASETS[key] if key in DATASETS else self.external.dataset(key)
@@ -163,7 +191,7 @@ class Repository:
         if dataset not in DATASETS:
             return self.external.recordings(dataset)
         root = self.files['data_root']
-        loaders.ensure_raw(self.files['dataset_zip'], root, [dataset])
+        loaders.ensure_raw(self.module_zip(), root, [dataset])
         if dataset == 'calibration':
             records = loaders.loaders.load_calibration(root, include_env=True)
         elif dataset == 'pork':
@@ -178,10 +206,10 @@ class Repository:
     def inventory(self):
         root = self.files['data_root']
         available = set()
-        if self.files['dataset_zip'].is_file():
-            with zipfile.ZipFile(self.files['dataset_zip']) as archive:
-                available = {name.split('/')[1] for name in archive.namelist()
-                             if name.startswith('Datasets/') and name.count('/') >= 2}
+        module_zip = self.module_zip()
+        if module_zip.is_file():
+            with zipfile.ZipFile(module_zip) as archive:
+                available = {folder for _, folder, _ in loaders.module_members(archive)}
         built_in = [
             dict(id=item.id, name=item.name, axis=item.axis, description=item.description,
                  capabilities=sorted(item.capabilities), outcome=list(item.outcome),

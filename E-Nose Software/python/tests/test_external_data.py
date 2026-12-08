@@ -3,14 +3,17 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from zipfile import ZipFile
 
 import numpy as np
 import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from datasets_backend import FOLDERS, ensure_raw
 from engine import Engine, Options
 from external_data import ExternalLibrary
+from registry import Repository
 
 
 def test_csv_import_is_persistent_and_deduplicated(tmp_path):
@@ -57,6 +60,50 @@ def test_csv_records_without_clock_and_invalid_axis(tmp_path):
     with pytest.raises(ValueError, match='Sumbu'):
         library.install(broken)
     assert len(library.items()) == 1
+
+
+def test_zip_import_keeps_valid_nested_tables_and_deduplicates(tmp_path):
+    workbook = tmp_path/'Sinyal.xlsx'
+    pd.DataFrame({'time_s':[0.,1.,2.], 'MQ2':[4.,5.,6.]}).to_excel(
+        workbook, sheet_name='Sensor', engine='openpyxl', index=False)
+    bundle = tmp_path/'Pengukuran.ZIP'
+    with ZipFile(bundle, 'w') as archive:
+        archive.writestr('run-A/Percobaan.CSV', 'MQ2\n1\n2\n3\n')
+        archive.write(workbook, 'run-B/Sinyal.xlsx')
+        archive.writestr('run-B/rusak.csv', 'MQ2\n1\n')
+        archive.writestr('README.txt', 'Catatan pengukuran')
+    library = ExternalLibrary(tmp_path/'saved')
+    with ZipFile(bundle) as archive:
+        entries, issues = library.install_archive(archive)
+        duplicates, _ = library.install_archive(archive)
+    assert [(entry['name'], duplicate) for entry, duplicate in entries] == [
+        ('Percobaan', False), ('Sinyal', False)]
+    assert len(issues) == 1 and issues[0].startswith('rusak.csv:')
+    assert all(duplicate for _, duplicate in duplicates)
+    assert library.install(workbook) == (entries[1][0], True)
+    saved = ExternalLibrary(tmp_path/'saved')
+    assert [saved.recordings(entry['id'])[0].name for entry, _ in entries] == [
+        'Percobaan', 'Sensor']
+
+
+def test_full_module_zip_persists_and_extracts_selected_dataset(tmp_path):
+    source = tmp_path/'Paket Modul.zip'
+    with ZipFile(source, 'w') as archive:
+        for folder in FOLDERS.values():
+            archive.writestr(f'Datasets/{folder}/raw/signals.csv', 'MQ2\n1\n2\n3\n')
+    files = dict(imports=tmp_path/'library', data_root=tmp_path/'raw_data', dataset_zip=tmp_path/'missing.zip')
+    repo = Repository(files)
+    with ZipFile(source) as archive:
+        assert repo.install_module_archive(source, archive) == len(FOLDERS)
+        assert repo.install_module_archive(source, archive) == len(FOLDERS)
+    source.unlink()
+
+    repo = Repository(files)
+    assert all(item['available'] for item in repo.inventory())
+    assert not files['data_root'].exists()
+    ensure_raw(repo.module_zip(), files['data_root'], ['nh3h2'])
+    assert (files['data_root']/FOLDERS['nh3h2']/'raw'/'signals.csv').is_file()
+    assert not (files['data_root']/FOLDERS['beef']).exists()
 
 
 def test_external_dataset_enters_normal_engine_flow(tmp_path, monkeypatch):

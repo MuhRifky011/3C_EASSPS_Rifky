@@ -5,13 +5,15 @@ Workstation SPS untuk Teknik Instrumentasi ITS. Jendela Windows, kontrol, naviga
 ## Menjalankan aplikasi di Windows
 
 1. Buka folder `E-Nose Software`, lalu klik dua kali `E-Nose Signal Processing.exe`.
-2. Siapkan CSV atau XLSX dari komputer, lalu pilih **Tambah dataset → Impor CSV / XLSX**.
+2. Pilih **Tambah dataset → Impor CSV / XLSX / ZIP**, lalu buka file dari komputer.
 3. Pilih rekaman, kanal, dan metode, lalu klik **Jalankan analisis**. Tampilan **Tabel** berisi data dan diagnostik.
 4. Gunakan **Export Results → Simpan hasil terakhir**. Ekspor tersedia sebagai CSV, PNG, SVG, dan `summary.json`. Jejak analisis berada di `runs/`.
 
 ## Dataset eksternal
 
-Buka **Tambah dataset → Impor CSV / XLSX…** atau tekan **Ctrl+O**. Kamu bisa memilih beberapa file. Aplikasi menyalin data yang berhasil dibaca ke `external_data/`, lalu membukanya di **Dataset Explorer**. File yang sama akan dikenali saat diimpor ulang.
+Buka **Tambah dataset → Impor CSV / XLSX / ZIP…** atau tekan **Ctrl+O**. Kamu bisa memilih beberapa file. Aplikasi menyalin data yang berhasil dibaca ke `external_data/`, lalu membukanya di **Dataset Explorer**. File yang sama akan dikenali saat diimpor ulang.
+
+Setiap CSV dan XLSX di dalam ZIP biasa menjadi dataset tersendiri, termasuk berkas di subfolder. Pilih paket modul lengkap `Datasets.zip` dari menu yang sama untuk mengaktifkan delapan dataset di bagian **Dataset bawaan**.
 
 - Baris pertama berisi nama kolom. Setiap rekaman memerlukan minimal tiga baris nilai dan satu kanal numerik.
 - Gunakan `time_s`, `time_min`, `timestamp` berformat tanggal/waktu, atau `voltage_V` untuk menyatakan sumbu fisik. Berkas tanpa kolom sumbu memakai indeks sampel. Analisis frekuensi memerlukan sumbu yang seragam.

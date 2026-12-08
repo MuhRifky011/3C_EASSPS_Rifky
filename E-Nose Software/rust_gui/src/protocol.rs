@@ -30,6 +30,8 @@ pub struct ImportReport {
     pub datasets: Vec<Dataset>,
     pub imported: Vec<ImportedDataset>,
     pub warnings: Vec<String>,
+    #[serde(default)]
+    pub module_datasets: usize,
 }
 
 #[derive(Deserialize)]

@@ -4,6 +4,7 @@ import contextlib
 import json
 import math
 import sys
+from zipfile import BadZipFile, ZipFile
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
@@ -175,17 +176,32 @@ def serve():
                     if not isinstance(paths,list) or any(not isinstance(path,str) for path in paths):
                         raise ValueError('Pilih berkas impor melalui menu Dataset.')
                     imported, warnings = [], []
+                    module_datasets = 0
                     for path in map(Path,paths):
                         send(dict(event='progress',message=f'Membaca {path.name}…',**meta))
                         try:
-                            entry, duplicate = engine.repo.external.install(path)
+                            if path.suffix.lower() == '.zip':
+                                with ZipFile(path) as archive:
+                                    modules = engine.repo.install_module_archive(path, archive)
+                                    if modules:
+                                        module_datasets = modules
+                                        continue
+                                    entries, issues = engine.repo.external.install_archive(archive)
+                                warnings.extend(f'{path.name} / {issue}' for issue in issues)
+                            else:
+                                entries = [engine.repo.external.install(path)]
+                        except BadZipFile:
+                            warnings.append(f'{path.name}: Struktur arsip tidak dapat dibaca.')
+                            continue
                         except Exception as exc:
                             warnings.append(f'{path.name}: {str(exc) or "berkas tidak dapat dibaca"}')
                             continue
-                        imported.append(dict(id=entry['id'],name=entry['name'],records=entry['n_records'],
-                                             duplicate=duplicate))
-                        warnings.extend(f'{path.name}: {warning}' for warning in entry['warnings'])
-                    value=dict(imported=imported,warnings=warnings,datasets=engine.repo.inventory())
+                        for entry, duplicate in entries:
+                            imported.append(dict(id=entry['id'],name=entry['name'],records=entry['n_records'],
+                                                 duplicate=duplicate))
+                            warnings.extend(f'{path.name}: {warning}' for warning in entry['warnings'])
+                    value=dict(imported=imported,warnings=warnings,module_datasets=module_datasets,
+                               datasets=engine.repo.inventory())
                 elif action=='analyze':
                     settings=request['options']
                     opts=Options.read(settings,engine.repo.dataset(settings.get('dataset','beef')))

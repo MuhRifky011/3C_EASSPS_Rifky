@@ -5,7 +5,7 @@ import hashlib
 import json
 import re
 import shutil
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 
 import numpy as np
@@ -216,23 +216,44 @@ class ExternalLibrary:
         return records
 
     def install(self, source):
-        suffix = source.suffix.lower()
-        if suffix not in SUFFIXES or not source.is_file():
+        if source.suffix.lower() not in SUFFIXES or not source.is_file():
             raise ValueError('Pilih berkas CSV atau XLSX yang masih tersedia.')
+        with source.open('rb') as stream:
+            return self._install_stream(source.name, stream)
+
+    def install_archive(self, archive):
+        imported, issues = [], []
+        for member in archive.infolist():
+            path = PurePosixPath(member.filename.replace('\\', '/'))
+            if (member.is_dir() or '__MACOSX' in path.parts or path.name.startswith('._')
+                    or path.suffix.lower() not in SUFFIXES):
+                continue
+            try:
+                with archive.open(member) as stream:
+                    imported.append(self._install_stream(path.name, stream))
+            except Exception as exc:
+                issues.append(f'{path.name}: {str(exc) or "Berkas tidak dapat dibaca."}')
+        if not imported and not issues:
+            issues.append('ZIP tidak berisi berkas CSV atau XLSX.')
+        return imported, issues
+
+    def _install_stream(self, name, stream):
+        suffix = PurePosixPath(name).suffix.lower()
         self.folder.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(dir=self.folder, prefix='.import-') as temp:
             staged = Path(temp)/'dataset'
             staged.mkdir()
             copy = staged/f'source{suffix}'
-            shutil.copyfile(source, copy)
-            with copy.open('rb') as stream:
-                digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+            with copy.open('wb') as output:
+                shutil.copyfileobj(stream, output)
+            with copy.open('rb') as saved:
+                digest = hashlib.file_digest(saved, 'sha256').hexdigest()
             key = f'ext-{digest[:20]}'
             target = self.folder/key
             if not target.is_dir():
-                records, issues = _read(key, copy, source.name)
-                info = {'id':key, 'digest':digest, 'suffix':suffix, 'source':source.name,
-                        'name':source.stem, 'n_records':len(records),
+                records, issues = _read(key, copy, name)
+                info = {'id':key, 'digest':digest, 'suffix':suffix, 'source':name,
+                        'name':PurePosixPath(name).stem, 'n_records':len(records),
                         'axis_labels':sorted({rec.unit for rec in records}), 'warnings':issues}
                 (staged/'dataset.json').write_text(json.dumps(info, ensure_ascii=False, indent=2),
                                                    encoding='utf-8')
