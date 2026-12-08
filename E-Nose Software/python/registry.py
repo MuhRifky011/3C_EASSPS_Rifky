@@ -10,10 +10,9 @@ from pathlib import Path
 
 import numpy as np
 
-SOURCE = Path(__file__).resolve().parent
-if not getattr(sys, 'frozen', False):
-    sys.path.insert(0, str(SOURCE.parent/'python'))
 import datasets_backend as loaders
+
+SOURCE = Path(__file__).resolve().parent
 
 DIRECT = frozenset({
     'explorer', 'quality', 'operations', 'convolution', 'filter', 'frequency',

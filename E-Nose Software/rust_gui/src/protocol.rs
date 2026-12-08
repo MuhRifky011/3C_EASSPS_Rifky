@@ -142,7 +142,7 @@ fn start() -> std::io::Result<Child> {
     } else {
         let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
         let mut cmd = Command::new(source.join("../.venv/Scripts/python.exe"));
-        cmd.arg(source.join("worker.py"));
+        cmd.arg(source.join("../python/worker.py"));
         cmd
     };
     #[cfg(windows)]

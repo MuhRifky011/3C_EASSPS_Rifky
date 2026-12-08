@@ -2,12 +2,9 @@
 
 Workstation SPS untuk Teknik Instrumentasi ITS. Jendela Windows, kontrol, navigasi, tabel, dan grafik interaktif berjalan di Rust dengan eframe/egui. Worker Python persisten menerima permintaan JSON lewat stdin dan mengirim hasil lewat stdout. Semua analisis sinyal, pemodelan, validasi, dan ekspor dikerjakan di Python.
 
-## Membuka aplikasi
+## Menjalankan aplikasi
 
-1. Jalankan `E-Nose Signal Processing.exe`. Letakkan `enose_python_worker.exe`, folder `_internal`, dan `config.toml` di folder aplikasi.
-2. Secara bawaan aplikasi mencari `Datasets.zip` satu tingkat di atas folder aplikasi dan mengekstrak dataset yang dipilih ke cache aplikasinya. Jalankan `run_gui.ps1 -DatasetZip "D:\lokasi\Datasets.zip"` untuk arsip lain, atau `run_gui.ps1 -DataRoot "D:\lokasi\Datasets"` untuk menggunakan folder data yang sudah diekstrak.
-3. Pilih dataset dan rekaman. Buka modul, pilih kanal dan parameter, lalu klik **Jalankan analisis**. Tampilan **Tabel** berisi data dan diagnostik tiap run.
-4. Buka **Export Results** lalu **Simpan hasil terakhir**. Folder ekspor berisi CSV lengkap, grafik PNG putih 300 DPI, grafik SVG, dan `summary.json`. Jejak tiap analisis disimpan di `runs/`.
+Untuk menjalankan paket Windows, lihat [panduan aplikasi](../README.md#menjalankan-aplikasi-di-windows). Kode antarmuka ada di [src](src/) dan worker ada di [folder Python](../python/).
 
 ## Dataset eksternal
 
@@ -28,14 +25,6 @@ Buka **Tambah dataset → Impor CSV / XLSX…** atau tekan **Ctrl+O**. Kamu bisa
 
 ## Build dan uji dari source
 
-Letakkan folder `signal_lab_v2` di samping folder `python` yang berisi loader bersama. Buat environment Python 3.11+ di folder induk. Pasang dependensi dari `signal_lab_v2/requirements.txt` dan pasang `pytest` untuk menjalankan tes.
-
-```powershell
-./run_tests.ps1 -DataRoot "D:\lokasi\Datasets"
-cargo build --release --locked
-./run_gui.ps1 -DataRoot "D:\lokasi\Datasets"
-```
-
-Mode pengembangan menjalankan `worker.py` memakai `../.venv/Scripts/python.exe`. Untuk bundel, build worker dengan PyInstaller mode `--onedir --console`, nama `enose_python_worker`, dan `--paths ../python`. Salin hasil `enose_signal_lab.exe` dari Cargo dengan nama `E-Nose Signal Processing.exe` ke folder build worker bersama `config.toml`. Windows menjalankan worker tanpa jendela konsol dari GUI.
+Ikuti [panduan build dan pengujian](../README.md#build-dan-uji-dari-source) dari direktori `E-Nose Software`. Pada mode pengembangan, GUI menjalankan `../python/worker.py` melalui Python di `../.venv`.
 
 Rujukan yang digunakan meliputi Modul SPS Lanjut Pengolahan Sinyal E‑Nose, halaman PDF 16–35 tentang pengolahan sinyal dan analisis multivariat, serta SPS 160 Slide Akademik, halaman 100, 120, dan 151 untuk Parseval.

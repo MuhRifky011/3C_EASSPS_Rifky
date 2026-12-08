@@ -20,7 +20,7 @@ foreach ($base in @($PSScriptRoot, (Join-Path $PSScriptRoot '../dist/E-Nose-Sign
 }
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    cargo run --release --locked
+    cargo run --release --locked --manifest-path (Join-Path $PSScriptRoot 'rust_gui/Cargo.toml')
 }
 finally {
     Pop-Location

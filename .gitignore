@@ -17,5 +17,6 @@
 /Datasets/
 
 # Berkas sementara build kode sumber
-/Source/.venv/
-/Source/**/__pycache__/
+/E-Nose Software/.venv/
+/E-Nose Software/**/__pycache__/
+/E-Nose Software/**/.pytest_cache/

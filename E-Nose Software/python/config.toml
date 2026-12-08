@@ -1,10 +1,10 @@
 [files]
 # Paths are relative to this file and may be overridden in the Windows launcher.
-dataset_zip = "../Datasets.zip"
-data_root = "raw_data/extracted/Datasets"
-exports = "exports"
-runs = "runs"
-imports = "external_data"
+dataset_zip = "../../Datasets.zip"
+data_root = "../../Datasets"
+exports = "../exports"
+runs = "../runs"
+imports = "../external_data"
 
 [cleaning]
 max_gap = 3

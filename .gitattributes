@@ -1,8 +1,4 @@
-* -linguist-detectable
-
-Source/**/*.rs linguist-detectable linguist-language=Rust
-Source/**/*.py linguist-detectable linguist-language=Python
-Laporan/**/*.tex linguist-detectable linguist-language=TeX
-
 "/E-Nose Software/_internal/**" -text linguist-vendored
 "/E-Nose Software/*.exe" binary
+*.ps1 -linguist-detectable
+/Hasil/** -linguist-detectable

@@ -28,16 +28,24 @@ Buka **Tambah dataset → Impor CSV / XLSX…** atau tekan **Ctrl+O**. Kamu bisa
 - **PCA Visualization** menampilkan skor PC1–PC2, scree plot, variansi, dan loadings. **Drift Compensation** memakai grup bahan, konsentrasi, dan ulangan yang terpisah untuk kalibrasi dan evaluasi held-out. **Classification & Reg.** memakai GroupKFold dengan penskalaan per lipatan dan pembanding permutasi label latih.
 - Untuk Beef, target TVC dihitung per segmen 30 sampel dengan pengelompokan per sheet. Untuk Pork, kode asli tetap disimpan. Berkas dengan interval yang belum terverifikasi memakai indeks sampel dan analisis multivariat memakai kohort dengan satuan sumbu yang sama.
 
+## Kode sumber
+
+- [rust_gui](rust_gui/) memuat antarmuka desktop Rust, aset, dan konfigurasi Cargo.
+- [python](python/) memuat worker, pengolahan sinyal, dependensi, dan tes Python.
+
 ## Build dan uji dari source
 
-Letakkan folder `signal_lab_v2` di samping folder `python` yang berisi loader bersama. Buat environment Python 3.11+ di folder induk. Pasang dependensi dari `signal_lab_v2/requirements.txt` dan pasang `pytest` untuk menjalankan tes.
+Jalankan perintah berikut dari folder `E-Nose Software` dengan Python 3.11+ dan Rust toolchain.
 
 ```powershell
-./run_tests.ps1 -DataRoot "D:\lokasi\Datasets"
-cargo build --release --locked
-./run_gui.ps1 -DataRoot "D:\lokasi\Datasets"
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r .\python\requirements.txt pytest
+cargo build --release --locked --manifest-path .\rust_gui\Cargo.toml
+.\run_tests.ps1
 ```
 
-Mode pengembangan menjalankan `worker.py` memakai `../.venv/Scripts/python.exe`. Untuk bundel, build worker dengan PyInstaller mode `--onedir --console`, nama `enose_python_worker`, dan `--paths ../python`. Salin hasil `enose_signal_lab.exe` dari Cargo dengan nama `E-Nose Signal Processing.exe` ke folder build worker bersama `config.toml`. Windows menjalankan worker tanpa jendela konsol dari GUI.
+Untuk menjalankan GUI dari source, ganti `cargo build` dengan `cargo run` pada perintah yang sama. Untuk menguji dataset bawaan dari folder data sendiri, jalankan `run_tests.ps1 -DataRoot` dan berikan path folder tersebut.
+
+Untuk build ulang bundel Windows, kemas `python/worker.py` dengan PyInstaller mode `--onedir --console` dan nama `enose_python_worker`. Letakkan hasil Cargo dengan nama `E-Nose Signal Processing.exe` bersama worker, folder `_internal`, dan `config.toml`.
 
 Rujukan yang digunakan meliputi Modul SPS Lanjut Pengolahan Sinyal E‑Nose, halaman PDF 16–35 tentang pengolahan sinyal dan analisis multivariat, serta SPS 160 Slide Akademik, halaman 100, 120, dan 151 untuk Parseval.
