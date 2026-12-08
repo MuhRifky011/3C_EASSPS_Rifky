@@ -1,0 +1,7 @@
+/target/
+/__pycache__/
+/.pytest_cache/
+/exports/
+/runs/
+/raw_data/
+/external_data/

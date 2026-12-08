@@ -15,3 +15,7 @@
 /Laporan/*.synctex.gz
 /Laporan/*.toc
 /Datasets/
+
+# Berkas sementara build kode sumber
+/Source/.venv/
+/Source/**/__pycache__/

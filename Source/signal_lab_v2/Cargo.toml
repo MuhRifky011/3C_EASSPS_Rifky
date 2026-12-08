@@ -1,0 +1,23 @@
+[package]
+name = "enose_signal_lab"
+version = "2.0.0"
+edition = "2021"
+
+[dependencies]
+eframe = { version = "0.31.1", default-features = false, features = ["accesskit", "default_fonts", "glow"] }
+egui_plot = "0.31"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+rfd = { version = "0.15.4", default-features = false }
+
+[build-dependencies]
+image = { version = "0.25", default-features = false, features = ["ico", "png"] }
+winresource = "0.1"
+
+[profile.release]
+strip = true
+
+[package.metadata]
+product = "E-Nose Signal Processing"
