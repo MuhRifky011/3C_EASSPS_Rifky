@@ -1,9 +1,10 @@
 #Tugas EAS Sistem Pengolahan Signal
-Nama: Muhammad Rifky Assya'bani Asri
-NRP: 2042251011
-Kls: 3C
+
 
 # E-Nose Signal Processing
+# Nama: Muhammad Rifky Assya'bani Asri
+# NRP: 2042251011
+# Kls: 3C
 
 E-Nose Signal Processing adalah aplikasi desktop Windows untuk mengolah dan menganalisis sinyal sensor *electronic nose* (E-Nose). Aplikasi ini dibuat untuk mata kuliah Sistem Pengolahan Sinyal di Teknik Instrumentasi ITS. Pengguna dapat memeriksa kualitas sinyal, menerapkan filter digital, membandingkan kurva sebelum dan sesudah pemrosesan, serta mengekspor hasil untuk laporan.
 
