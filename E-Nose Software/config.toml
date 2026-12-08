@@ -1,0 +1,12 @@
+[files]
+# Paths are relative to this file and may be overridden in the Windows launcher.
+dataset_zip = "../Datasets.zip"
+data_root = "../Datasets"
+exports = "exports"
+runs = "runs"
+
+[cleaning]
+max_gap = 3
+calibration_max_gap = 10
+calibration_max_invalid = 0.01
+spike_mad_multiplier = 10.0

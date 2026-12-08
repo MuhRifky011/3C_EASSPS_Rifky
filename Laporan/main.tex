@@ -1,0 +1,254 @@
+% !TeX program = pdflatex
+% Overleaf: pilih pdfLaTeX lalu unggah enam PNG ke folder Screenshoot.
+% Daftar gambar yang harus diambil ada di akhir kode.
+\documentclass[12pt,a4paper]{article}
+\usepackage[a4paper,top=2.65cm,bottom=2.50cm,left=3.25cm,right=2.60cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,booktabs,array,tabularx,graphicx,caption,placeins}
+\usepackage{newtxtext,newtxmath}
+\usepackage{setspace}
+\usepackage{fancyhdr,enumitem,titlesec,xcolor}
+\usepackage[unicode,hidelinks]{hyperref}
+
+\definecolor{ink}{HTML}{18202A}
+\definecolor{bluegray}{HTML}{4E6275}
+\definecolor{divider}{HTML}{D1D8DF}
+\color{ink}
+\titleformat{\section}{\large\bfseries}{\thesection.}{.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{.55em}{}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+\titlespacing*{\subsection}{0pt}{9pt}{4pt}
+\setstretch{1.12}
+\setlength{\parindent}{1.1cm}
+\setlength{\parskip}{1.8pt}
+\setlength{\emergencystretch}{2em}
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+\renewcommand{\contentsname}{Daftar Isi}
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\tablename}{Tabel}
+\renewcommand{\refname}{Daftar Pustaka}
+\setlist[enumerate]{leftmargin=1.8em,itemsep=2pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize Laporan SPS -- Pengolahan Sinyal E-Nose}
+\fancyhead[R]{\footnotesize Studi Median Filter}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\setlength{\headheight}{15pt}
+
+
+% Gambar bisa disimpan sejajar dengan main.tex atau di folder Screenshoot.
+\newcommand{\ScreenArtwork}[2]{%
+  \includegraphics[width=\linewidth,height=#2,keepaspectratio]{#1}%
+}
+\newcommand{\ScreenPlaceholder}[1]{%
+  \fcolorbox{divider}{white}{%
+    \begin{minipage}[c][4.2cm][c]{.96\linewidth}
+      \centering\color{bluegray}\small
+      Tangkapan layar menunggu diisi\par\medskip
+      \texttt{\detokenize{Screenshoot/#1}}
+    \end{minipage}}%
+}
+\newcommand{\ScreenImage}[2]{%
+  \IfFileExists{Screenshoot/#1}{\ScreenArtwork{Screenshoot/#1}{#2}}{%
+    \IfFileExists{#1}{\ScreenArtwork{#1}{#2}}{%
+      \ScreenPlaceholder{#1}}}%
+}
+\newcommand{\ScreenFigure}[4][5.2cm]{%
+  \begin{center}
+    \ScreenImage{#2}{#1}
+    \captionof{figure}{#3}\label{#4}
+  \end{center}%
+}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+\vspace*{1.0cm}
+{\Large\bfseries LAPORAN TEKNIS\par}
+\vspace{0.6cm}
+{\LARGE\bfseries Analisis Pengolahan Sinyal Sensor E-Nose\\[4pt]
+Menggunakan Median Filter pada\\[4pt] E-Nose Signal Processing\par}
+\vfill
+\begin{tabular}{@{}rl@{}}
+Nama & Muhammad Rifky Assya'bani Asri \\[9pt]
+NRP & 20422510111 \\[9pt]
+Kelas / Kelompok & 3C \\[9pt]
+Mata Kuliah & Sistem Pengolahan Sinyal \\
+\end{tabular}
+\vfill
+{\bfseries DEPARTEMEN TEKNIK INSTRUMENTASI\\ FAKULTAS VOKASI\\
+INSTITUT TEKNOLOGI SEPULUH NOPEMBER\par}
+\vspace{0.35cm}
+
+\end{titlepage}
+
+\hypersetup{pageanchor=true}
+\pagenumbering{arabic}
+\section*{Abstrak}
+\addcontentsline{toc}{section}{Abstrak}
+Laporan ini mengevaluasi Median Filter pada aplikasi E-Nose Signal Processing. Antarmuka aplikasi berjalan di Rust dan pengolahan sinyal dijalankan oleh proses Python. Pengujian memakai satu rekaman dan satu kanal dari masing-masing dataset Beef (MQ135, 2.220 sampel), Mixed Explosives (MOX1, 300 sampel), NH\textsubscript{3}/H\textsubscript{2} (S01, 1.501 sampel), dan Pork (MQ2, 60 sampel). Median Filter memakai jendela 21 sampel. Kekasaran, yang diukur sebagai akar rerata kuadrat selisih antarsampel berurutan, berkurang sebesar 77,1\%, 50,1\%, 33,4\%, dan 77,1\% terhadap sinyal setelah pembersihan. Ukuran ini menggambarkan perubahan fluktuasi lokal. Penilaian akurasi dan preservasi fitur fisik memerlukan data referensi dan validasi tambahan.
+
+\noindent\textbf{Kata kunci:} E-Nose, pengolahan sinyal, Median Filter, kekasaran sinyal, Python, Rust.
+
+\setcounter{tocdepth}{1}
+\begingroup\small\singlespacing\tableofcontents\endgroup
+\clearpage
+
+\section{Pendahuluan}
+Sistem E-Nose mengamati respons sensor terhadap senyawa volatil atau kondisi paparan tertentu. Modul \emph{Pengolahan Sinyal Electronic Nose} memodelkan sinyal sebagai kombinasi respons kimia, \emph{drift}, derau, dan artefak impulsif \cite{modul}. Evaluasi filter perlu memperhatikan perubahan fluktuasi dan kemungkinan hilangnya fitur sinyal, seperti tinggi puncak dan waktu transisi.
+
+Laporan ini bertujuan mendokumentasikan pemilihan rekaman dan kanal, menerapkan Median Filter, serta mengukur perubahan sinyal dengan metrik deskriptif. Empat rekaman dipilih untuk melanjutkan contoh yang sama dari ekspor 30 November 2026. Aplikasi menyediakan delapan dataset bawaan. Hasil pada laporan ini terbatas pada empat kanal yang tercantum di Tabel~\ref{tab:sumber}.
+
+\section{Dasar Teori}
+\subsection{Rekaman, kanal, dan sumbu}
+Satu rekaman mewakili satu sesi atau kondisi pengukuran dan dapat memuat beberapa kanal sensor. Jika interval waktu belum terverifikasi, sumbu dinyatakan sebagai indeks sampel. Nilai respons dipertahankan dalam satuan asal masing-masing kanal \cite{modul}.
+
+\subsection{Median Filter}
+Median Filter mengganti setiap sampel dengan median dari jendela lokal berukuran ganjil $M=2r+1$ \cite{modul}.
+\begin{equation}
+  y[n]=\operatorname{median}\{x[n-r],\ldots,x[n],\ldots,x[n+r]\}.
+  \label{eq:median}
+\end{equation}
+Median jendela $[10,11,10,98,11]$ adalah 11. Median tahan terhadap lonjakan 98 pada contoh tersebut, tetapi dapat meratakan puncak yang bermakna. Filter ini nonlinier sehingga fungsi alih untuk sistem linear invarian waktu tidak berlaku.
+
+\subsection{Metrik perubahan sinyal}
+Untuk sinyal \emph{Cleaned} $x[n]$ dan keluaran \emph{Filtered} $y[n]$, kekasaran setiap deret sepanjang $N$ sampel dihitung dari selisih berurutan.
+\begin{equation}
+  R(x)=\sqrt{\frac{1}{N-1}\sum_{n=1}^{N-1}\bigl(x[n]-x[n-1]\bigr)^2}.
+  \label{eq:roughness}
+\end{equation}
+Penurunan kekasaran dihitung sebagai $100\,[1-R(y)/R(x)]\%$ untuk $R(x)>0$. Besar perubahan diukur dengan $\mathrm{RMS}_{\Delta}=\sqrt{\tfrac{1}{N}\sum_{n=0}^{N-1}(y[n]-x[n])^2}$. Persentase sampel berubah memakai ambang $|x[n]-y[n]|>10^{-10}$. Simpangan baku memakai penyebut $N-1$.
+
+\clearpage
+\section{Metodologi}
+\subsection{Alur sistem Python--Rust}
+Antarmuka Rust menampilkan navigasi, parameter, grafik, dan tabel. Proses Python menerima pengaturan analisis, memuat dan mengaudit data, menerapkan filter, lalu mengembalikan hasil untuk ditampilkan. Gambar~\ref{fig:overview} memperlihatkan navigasi antarmuka aplikasi yang dipakai untuk pengujian.
+
+\ScreenFigure{01-overview.png}
+  {Tampilan Overview E-Nose Signal Processing dan navigasi modul.}
+  {fig:overview}
+
+\subsection{Prosedur pengujian}
+\begin{enumerate}
+  \item Pilih dataset, rekaman, dan kanal sesuai Tabel~\ref{tab:sumber}. Buka \textbf{Pemrosesan} $\rightarrow$ \textbf{Digital Filter Lab}.
+  \item Pada panel \textbf{Parameter}, pilih \textbf{Median}, masukkan \textbf{Jendela} 21 sampel. Buka \textbf{Cleaning dan fase}, aktifkan \textbf{Koreksi spike terisolasi}, lalu atur \textbf{Koreksi baseline} ke \textbf{Tanpa koreksi}. Penandaan fase dibiarkan pada nilai bawaan.
+  \item Klik \textbf{Jalankan analisis}. Pembersihan menghasilkan \emph{Cleaned} dari \emph{Raw}. Filter menerima \emph{Cleaned} dan memakai perpanjangan cermin (\texttt{mode=mirror}).
+  \item Hitung metrik dari kolom \texttt{Cleaned} dan \texttt{Filtered} di tabel \emph{Processed}. Simpan hasil melalui \textbf{Export Results} untuk menyertakan pengaturan, CSV, dan grafik.
+\end{enumerate}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Rekaman, kanal, dan sumbu pengujian pada aplikasi.}\label{tab:sumber}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xlr>{\raggedright\arraybackslash}X@{}}
+\toprule
+Dataset & Rekaman & Kanal & Sampel & Sumbu dan interval \\
+\midrule
+Beef & \texttt{1\_Inside\_Outside} & MQ135 & 2.220 & 0--133.140 s, $\Delta t=60$ s \\
+Mixed Explosives & Rekaman 001 & MOX1 & 300 & 0--299 s, $\Delta t=1$ s \\
+NH\textsubscript{3}/H\textsubscript{2} & \texttt{mix\_01\_A75\_B0} & S01 & 1.501 & Indeks 0--1.500 \\
+Pork & \texttt{S000\_1} & MQ2 & 60 & 0--118 s, $\Delta t=2$ s \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Arsip 30 November mencatat jendela 21 sampel. Pada uji ulang, tahap pembersihan mengubah 9 sampel Beef dan 14 sampel Pork. Metrik kedua rekaman dihitung ulang dengan \emph{Cleaned} sebagai acuan. Untuk Pork, sumbu indeks 0--59 pada arsip tampil sebagai waktu 0--118 detik pada aplikasi.
+\clearpage
+
+\section{Hasil dan Pembahasan}
+\subsection{Rekapitulasi kuantitatif}
+\begin{table}[!htbp]
+\centering\small
+\caption{Kekasaran dan persentase sampel berubah dari Cleaned ke Filtered.}\label{tab:metrics}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Dataset / kanal & $N$ & Berubah & $R(x)$ & $R(y)$ & Penurunan $R$ \\
+\midrule
+Beef / MQ135 & 2.220 & 74,6\% & 0,2410 & 0,0551 & 77,1\% \\
+Mixed Explosives / MOX1 & 300 & 55,3\% & 1,6337 & 0,8158 & 50,1\% \\
+NH\textsubscript{3}/H\textsubscript{2} / S01 & 1.501 & 45,1\% & 0,001034 & 0,000689 & 33,4\% \\
+Pork / MQ2 & 60 & 20,0\% & 0,5675 & 0,1302 & 77,1\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Statistik deskriptif dalam satuan tiap kanal.}\label{tab:mean}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Dataset / kanal & $\bar{x}$ & $\bar{y}$ & $s_x$ & $s_y$ & $\mathrm{RMS}_{\Delta}$ \\
+\midrule
+Beef / MQ135 & 13,308 & 13,326 & 1,0993 & 1,0696 & 0,2123 \\
+Mixed Explosives / MOX1 & 33,167 & 33,123 & 16,6329 & 16,3327 & 1,2715 \\
+NH\textsubscript{3}/H\textsubscript{2} / S01 & 1,118484 & 1,118496 & 0,06893 & 0,06891 & 0,001114 \\
+Pork / MQ2 & 195,050 & 194,883 & 0,6223 & 0,3237 & 0,6831 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Tabel~\ref{tab:metrics} membandingkan kekasaran dalam setiap rekaman. Skala respons berbeda antarkanal. Persentase penurunan yang serupa pada Beef dan Pork juga dapat menyertai perubahan bentuk yang berbeda, seperti terlihat dari rentang respons dan jumlah sampel yang berubah.
+
+\subsection{Beef dan Mixed Explosives}
+Pada Beef MQ135, 1.656 dari 2.220 sampel berubah. Kekasaran turun 77,1\% dengan perubahan rerata dari 13,308 menjadi 13,326. Gambar~\ref{fig:beef} dapat dipakai untuk memeriksa bagian grafik yang diratakan. Penentuan apakah waktu transisi kualitas daging tetap terjaga memerlukan label referensi per segmen \cite{modul}.
+
+Pada MOX1, 166 dari 300 sampel berubah. Nilai puncak turun dari 71 menjadi 66. Perubahan pada Gambar~\ref{fig:explosives} menunjukkan bahwa penghalusan juga memengaruhi fitur amplitudo. Analisis ini mendeskripsikan bentuk satu rekaman.
+
+\subsection{Campuran \texorpdfstring{NH\textsubscript{3}/H\textsubscript{2}}{NH3/H2} dan Pork}
+Pada kanal S01, 677 dari 1.501 sampel berubah. Penurunan kekasaran sebesar 33,4\% disertai perubahan rerata yang kecil, dari 1,118484 menjadi 1,118496. Grafik pada Gambar~\ref{fig:nh3h2} memakai indeks sampel. Pengujian pengaruh filter terhadap estimasi konsentrasi memerlukan beberapa campuran berlabel dan hasil regresi yang divalidasi \cite{modul}.
+
+Pada Pork MQ2, 12 sampel dari deret sepanjang 60 sampel berubah setelah tahap Median Filter. Rentang \emph{Cleaned} 194--197 menyempit menjadi 194--195 pada \emph{Filtered}. Gambar~\ref{fig:pork} memperlihatkan kedua deret pada sumbu waktu yang sama. Penyempitan rentang perlu diperhatikan karena deret pendek yang terkuantisasi dapat kehilangan variasi yang berguna untuk ekstraksi fitur.
+
+\clearpage
+\subsection{Grafik hasil}
+\ScreenFigure[7cm]{02-beef-mq135-median.png}
+  {Kurva Raw, Cleaned, dan Filtered pada Beef MQ135 dengan Median Filter 21 sampel.}
+  {fig:beef}
+\ScreenFigure[7cm]{03-explosives-mox1-median.png}
+  {Kurva Raw, Cleaned, dan Filtered pada MOX1, Rekaman 001, dengan Median Filter 21 sampel.}
+  {fig:explosives}
+
+\clearpage
+\ScreenFigure[7cm]{04-nh3h2-s01-median.png}
+  {Kurva Raw, Cleaned, dan Filtered pada S01 dengan Median Filter 21 sampel dan sumbu indeks.}
+  {fig:nh3h2}
+\ScreenFigure[7cm]{05-pork-mq2-median.png}
+  {Kurva Raw, Cleaned, dan Filtered pada Pork MQ2 dengan Median Filter 21 sampel dan sumbu detik.}
+  {fig:pork}
+
+\clearpage
+\subsection{Ekspor hasil}
+Pada \textbf{Export Results}, klik \textbf{Simpan hasil terakhir}. Kurva dan sumbu tersimpan di \texttt{04\_Processed.csv}. Parameter tercatat di \texttt{summary.json}. Ekspor juga menghasilkan grafik PNG dan SVG. Gambar~\ref{fig:export} mendokumentasikan ekspor rekaman Pork.
+\ScreenFigure[4.7cm]{06-export-results.png}
+  {Panel Export Results setelah menyimpan hasil Median Filter untuk rekaman Pork.}
+  {fig:export}
+\FloatBarrier
+
+\section{Evaluasi terhadap Modul SPS}
+Bab 7 modul meminta analisis data awal, konvolusi dan pembandingan filter, analisis frekuensi, serta validasi sesuai paket yang dipilih \cite{modul,slide}. Laporan ini mencakup pengujian Median Filter. Aplikasi menyediakan \textbf{Convolution Lab}, \textbf{Frequency Analysis}, \textbf{PCA Visualization} untuk dataset yang mendukung, dan \textbf{Validation Center}. Penggunaan fitur tersebut memerlukan pengujian dan bukti hasil tersendiri.
+
+\section{Kesimpulan}
+Median Filter berjendela 21 sampel mengurangi kekasaran sinyal \emph{Cleaned} pada keempat rekaman dengan total 4.081 sampel. Penurunan yang terukur adalah 77,1\% pada Beef MQ135, 50,1\% pada MOX1, 33,4\% pada S01, dan 77,1\% pada Pork MQ2. Pada Pork, rentang respons menyempit, sedangkan pada MOX1 nilai puncak turun. Kedua temuan menunjukkan pentingnya memeriksa fitur sinyal ketika memilih parameter filter.
+
+\phantomsection
+\addcontentsline{toc}{section}{Daftar Pustaka}
+\begin{thebibliography}{9}
+\bibitem{modul}
+A. Radhy, \emph{Pengolahan Sinyal Electronic Nose: Konvolusi, DFT, dan Filter Digital Lanjut dengan Python, Rust, dan Qt}. Departemen Teknik Instrumentasi, Institut Teknologi Sepuluh Nopember, edisi 1, 2026, khususnya Bab 4 dan Bab 7.
+\bibitem{slide}
+A. Radhy, \emph{Sistem Pengolahan Sinyal: Kombinasi sinyal, konvolusi, dan DFT}. Departemen Teknik Instrumentasi, Institut Teknologi Sepuluh Nopember, 2026.
+\end{thebibliography}
+
+% Daftar tangkapan layar (format PNG, simpan dengan nama persis berikut).
+% 01-overview.png             : tab Overview, judul aplikasi dan menu atas.
+% 02-beef-mq135-median.png     : Beef > 1_Inside_Outside > MQ135.
+% 03-explosives-mox1-median.png: Mixed Explosives > Rekaman 001 > MOX1.
+% 04-nh3h2-s01-median.png      : NH3/H2 > mix_01_A75_B0 > S01.
+% 05-pork-mq2-median.png       : Pork > S000_1 > MQ2.
+% 06-export-results.png       : Export Results, sesudah menyimpan hasil Pork.
+% Gambar 02--05: buka Digital Filter Lab, pilih grafik Raw, Cleaned dan Filtered.
+% Pertahankan identitas rekaman, legenda, sumbu, dan parameter dalam bingkai.
+\end{document}
+

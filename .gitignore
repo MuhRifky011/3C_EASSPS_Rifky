@@ -1,0 +1,17 @@
+# Arsip dataset asli dan data kerja lokal aplikasi Windows
+/Datasets.zip
+/E-Nose Software/.arsip-lokal/
+/E-Nose Software/raw_data/
+/E-Nose Software/runs/
+/E-Nose Software/exports/
+/E-Nose Software/external_data/
+
+# Berkas sementara kompilasi LaTeX
+/Laporan/*.aux
+/Laporan/*.fls
+/Laporan/*.fdb_latexmk
+/Laporan/*.log
+/Laporan/*.out
+/Laporan/*.synctex.gz
+/Laporan/*.toc
+/Datasets/
